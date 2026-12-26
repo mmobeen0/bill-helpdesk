@@ -33,6 +33,39 @@ describe('filterCases', () => {
   })
 })
 
+describe('filterCases search and amount', () => {
+  const base = {
+    search: '',
+    status: 'all',
+    provider: 'all',
+    sort: 'newest',
+  } as const
+  const priced = [
+    make('small', { payable_within_due_date: 100 }),
+    make('large', { payable_within_due_date: 5000, provider: 'LESCO' }),
+    make('unread', { payable_within_due_date: null, provider: null }),
+  ]
+  const ids = (query: Partial<Parameters<typeof filterCases>[1]>): string[] =>
+    filterCases(priced, { ...base, ...query }).map((item) => item.id)
+
+  it('keeps amounts within the limits, inclusive', () => {
+    expect(ids({ min: 100, max: 100 })).toEqual(['small'])
+    expect(ids({ min: 101 })).toEqual(['large'])
+    expect(ids({})).toHaveLength(3)
+  })
+
+  it('accepts several providers at once', () => {
+    expect(ids({ provider: 'KE,LESCO' }).sort()).toEqual(['large', 'small'])
+    expect(ids({ provider: 'LESCO' })).toEqual(['large'])
+  })
+
+  it('matches the provider and month as well as the name', () => {
+    expect(ids({ search: 'k-electric' })).toEqual(['small'])
+    expect(ids({ search: 'lesco' })).toEqual(['large'])
+    expect(ids({ search: 'sep 2026' })).toHaveLength(3)
+  })
+})
+
 describe('summarize', () => {
   it('counts statuses and lists upcoming dates before overdue ones', () => {
     const result = summarize(cases, new Date(2026, 11, 26))

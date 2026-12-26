@@ -19,6 +19,7 @@ const base: Case = {
   record: null,
   checks: [check],
   status: 'Needs review',
+  progress: null,
 }
 
 describe('reviewReason', () => {

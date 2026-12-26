@@ -7,6 +7,7 @@ import os
 import shutil
 import sysconfig
 import threading
+from collections.abc import Callable
 from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any, Protocol
@@ -227,17 +228,27 @@ class OcrService:
         shutil.copyfile(processed, image)
         return page
 
-    def read(self, folder: Path, use_cache: bool = True) -> OcrDocument:
-        """Read the `input-N.png` pages of a case and save `ocr.json`."""
+    def read(
+        self,
+        folder: Path,
+        use_cache: bool = True,
+        on_page: Callable[[int, int], None] | None = None,
+    ) -> OcrDocument:
+        """Read the `input-N.png` pages of a case and save `ocr.json`.
+
+        `on_page` is told the page number and page count before each page.
+        """
         sources = sorted(
             folder.glob("input-*.png"), key=lambda path: int(path.stem.split("-")[1])
         )
         if not sources:
             raise OcrError("The case has no pages.")
-        pages = [
-            self._read_page(source, folder / f"page-{number}.png", use_cache)
-            for number, source in enumerate(sources, start=1)
-        ]
+        pages = []
+        for number, source in enumerate(sources, start=1):
+            if on_page:
+                on_page(number, len(sources))
+            processed = folder / f"page-{number}.png"
+            pages.append(self._read_page(source, processed, use_cache))
         document = build_document(pages)
         path = folder / "ocr.json"
         path.write_text(document.model_dump_json(), encoding="utf-8")

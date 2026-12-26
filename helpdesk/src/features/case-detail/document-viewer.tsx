@@ -6,6 +6,7 @@ import {
   ZoomOut,
 } from 'lucide-react'
 import { useEffect, useRef } from 'react'
+import { useMotion } from '@/components/effects/use-motion'
 import { Button } from '@/components/ui/button'
 import { scrollWithin } from '@/features/case-detail/highlight'
 import { pageImageUrl } from '@/lib/api'
@@ -18,6 +19,9 @@ interface DocumentViewerProps {
   version: string
   document: OcrDocument | undefined
   page: number
+  /** Known before the text is, while a bill is being processed. */
+  pageCount?: number
+  scan: 'reading' | 'thinking' | null
   onPageChange: (page: number) => void
   zoom: number
   onZoomChange: (zoom: number) => void
@@ -36,6 +40,8 @@ export const DocumentViewer = ({
   version,
   document,
   page,
+  pageCount,
+  scan,
   onPageChange,
   zoom,
   onZoomChange,
@@ -49,7 +55,8 @@ export const DocumentViewer = ({
 }: DocumentViewerProps) => {
   const scroller = useRef<HTMLDivElement>(null)
   const size = document?.pages[page - 1]
-  const pages = document?.pages.length ?? 1
+  const pages = document?.pages.length ?? pageCount ?? 1
+  const motion = useMotion()
   const focus = activeBlock ?? citedBlocks[0] ?? null
 
   useEffect(() => {
@@ -131,6 +138,9 @@ export const DocumentViewer = ({
             alt={`Page ${page} of ${filename}`}
             className="block w-full rounded-sm bg-white"
           />
+          {scan && motion && (
+            <div aria-hidden="true" className="scan" data-kind={scan} />
+          )}
           {document && size && (
             <svg
               viewBox={`0 0 ${size.width} ${size.height}`}

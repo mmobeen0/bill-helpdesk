@@ -1,5 +1,5 @@
-import { ArrowLeft, CircleAlert, Loader2 } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { ArrowLeft, CircleAlert } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { CaseBadge } from '@/components/shared/badges'
 import { EmptyState, ErrorState } from '@/components/shared/states'
@@ -15,6 +15,8 @@ import { DocumentViewer } from '@/features/case-detail/document-viewer'
 import { HistoryTab } from '@/features/case-detail/history-tab'
 import { blocksForSpans } from '@/features/case-detail/highlight'
 import { locator } from '@/features/case-detail/locate'
+import { ProcessingPanel } from '@/features/case-detail/processing-panel'
+import { STEPS, progressView } from '@/features/case-detail/processing-steps'
 import { TextTab } from '@/features/case-detail/text-tab'
 import {
   isPending,
@@ -23,9 +25,12 @@ import {
   useLocations,
 } from '@/hooks/use-cases'
 import type { FieldLocation, GroundingSpan } from '@/lib/types'
+import { cn } from '@/lib/utils'
 
 const NO_MARKS: FieldLocation[] = []
 const PANEL_HEIGHT = 'h-[70svh] lg:h-[calc(100svh-1.5rem)]'
+/** How long the finished checklist stays before the results replace it. */
+const DONE_HOLD_MS = 1600
 
 const Workspace = ({ caseId }: { caseId: string }) => {
   const { data, error, refetch } = useCase(caseId)
@@ -46,6 +51,15 @@ const Workspace = ({ caseId }: { caseId: string }) => {
     () => blocksForSpans(document?.blocks ?? [], spans),
     [document, spans],
   )
+
+  // Set while processing is being watched, to show it completing.
+  const [watching, setWatching] = useState(false)
+  if (busy && !watching) setWatching(true)
+  useEffect(() => {
+    if (!watching || busy) return
+    const timer = setTimeout(() => setWatching(false), DONE_HOLD_MS)
+    return () => clearTimeout(timer)
+  }, [watching, busy])
 
   if (error && !data) return <ErrorState error={error} onRetry={refetch} />
   if (!data) return <Skeleton className="h-[70svh]" />
@@ -77,6 +91,12 @@ const Workspace = ({ caseId }: { caseId: string }) => {
   })
 
   const record = data.record
+  const showProgress = busy || (watching && data.state === 'done')
+  const stage = busy ? data.progress?.stage : undefined
+  const failedStep =
+    data.state === 'failed' && data.progress
+      ? STEPS[progressView('processing', data.progress, 0).step]
+      : undefined
   const activeBlock = hovered ?? selected
 
   return (
@@ -100,7 +120,11 @@ const Workspace = ({ caseId }: { caseId: string }) => {
       {data.error && (
         <Alert variant="destructive" className="mb-4">
           <CircleAlert />
-          <AlertTitle>This bill could not be processed</AlertTitle>
+          <AlertTitle>
+            {failedStep
+              ? `It stopped while ${failedStep.failed}`
+              : 'This bill could not be processed'}
+          </AlertTitle>
           <AlertDescription>{data.error.message}</AlertDescription>
         </Alert>
       )}
@@ -110,9 +134,13 @@ const Workspace = ({ caseId }: { caseId: string }) => {
           <DocumentViewer
             caseId={caseId}
             filename={data.filename}
-            version={data.state}
+            version={busy ? 'original' : data.state}
             document={document}
-            page={page}
+            page={stage === 'reading' ? (data.progress?.page ?? page) : page}
+            pageCount={data.progress?.pages}
+            scan={
+              stage === 'reading' ? 'reading' : busy && stage ? 'thinking' : null
+            }
             onPageChange={setPage}
             zoom={zoom}
             onZoomChange={setZoom}
@@ -126,77 +154,70 @@ const Workspace = ({ caseId }: { caseId: string }) => {
           />
         </div>
 
-        <div className="min-w-0">
-          {record && !busy && <BillStub bill={record.level1} locate={locate} />}
-          <Tabs value={tab} onValueChange={handleTab} className="gap-5">
-          <TabsList className="glass h-11! w-full rounded-full p-1 [&_[data-slot=tabs-trigger]]:rounded-full">
-            <TabsTrigger value="details">Details</TabsTrigger>
-            <TabsTrigger value="checks">Bill check</TabsTrigger>
-            <TabsTrigger value="history">History</TabsTrigger>
-            <TabsTrigger value="text">Text</TabsTrigger>
-            <TabsTrigger value="ask">Ask</TabsTrigger>
-          </TabsList>
-
-          {busy ? (
-            <div className="glass rounded-3xl">
-              <EmptyState
-                icon={Loader2}
-                title={data.state === 'queued' ? 'Waiting in the queue' : 'Reading the bill'}
-                description="This page updates on its own when the bill is ready."
-                className="[&_svg]:animate-spin"
-              />
-            </div>
+        <div className={cn('min-w-0', showProgress && 'max-lg:order-first')}>
+          {showProgress ? (
+            <ProcessingPanel item={data} />
           ) : (
-            <>
-              <TabsContent value="text" className={PANEL_HEIGHT}>
-                <TextTab
-                  document={document}
-                  spans={spans}
-                  activeBlock={activeBlock}
-                  onHoverBlock={setHovered}
-                  onSelectBlock={handleSelectBlock}
-                />
-              </TabsContent>
-              {record ? (
-                <>
-                  <TabsContent value="details" className="glass rounded-3xl p-5">
-                    <p className="mb-4 text-muted-foreground" role="status">
-                      {locations.isFetching
-                        ? 'Finding the values on the bill…'
-                        : locations.error
-                          ? `Values can’t be highlighted: ${locations.error.message}`
-                          : 'Hover a value to see where it is printed on the bill.'}
-                    </p>
-                    <DetailsTab
-                      bill={record.level1}
-                      supplement={record.supplement}
-                      locate={locate}
-                    />
-                  </TabsContent>
-                  <TabsContent value="checks">
-                    <ChecksTab checks={data.checks} />
-                  </TabsContent>
-                  <TabsContent value="history">
-                    <HistoryTab bill={record.level1} supplement={record.supplement} />
-                  </TabsContent>
-                  <TabsContent value="ask">
-                    <AskTab caseId={caseId} onShowSources={handleShowSources} />
-                  </TabsContent>
-                </>
-              ) : (
-                tab !== 'text' && (
-                  <div className="glass rounded-3xl">
-                    <EmptyState
-                      icon={CircleAlert}
-                      title="No values were extracted"
-                      description="Reprocess the bill, or delete it and upload a clearer image."
-                    />
-                  </div>
-                )
-              )}
-            </>
+            <div className="animate-in duration-700 fade-in slide-in-from-bottom-3">
+              {record && <BillStub bill={record.level1} locate={locate} />}
+              <Tabs value={tab} onValueChange={handleTab} className="gap-5">
+              <TabsList className="glass h-11! w-full rounded-full p-1 [&_[data-slot=tabs-trigger]]:rounded-full">
+                <TabsTrigger value="details">Details</TabsTrigger>
+                <TabsTrigger value="checks">Bill check</TabsTrigger>
+                <TabsTrigger value="history">History</TabsTrigger>
+                <TabsTrigger value="text">Text</TabsTrigger>
+                <TabsTrigger value="ask">Ask</TabsTrigger>
+              </TabsList>
+
+                <TabsContent value="text" className={PANEL_HEIGHT}>
+                  <TextTab
+                    document={document}
+                    spans={spans}
+                    activeBlock={activeBlock}
+                    onHoverBlock={setHovered}
+                    onSelectBlock={handleSelectBlock}
+                  />
+                </TabsContent>
+                {record ? (
+                  <>
+                    <TabsContent value="details" className="glass rounded-3xl p-5">
+                      <p className="mb-4 text-muted-foreground" role="status">
+                        {locations.isFetching
+                          ? 'Finding the values on the bill…'
+                          : locations.error
+                            ? `Values can’t be highlighted: ${locations.error.message}`
+                            : 'Hover a value to see where it is printed on the bill.'}
+                      </p>
+                      <DetailsTab
+                        bill={record.level1}
+                        supplement={record.supplement}
+                        locate={locate}
+                      />
+                    </TabsContent>
+                    <TabsContent value="checks">
+                      <ChecksTab checks={data.checks} />
+                    </TabsContent>
+                    <TabsContent value="history">
+                      <HistoryTab bill={record.level1} supplement={record.supplement} />
+                    </TabsContent>
+                    <TabsContent value="ask">
+                      <AskTab caseId={caseId} onShowSources={handleShowSources} />
+                    </TabsContent>
+                  </>
+                ) : (
+                  tab !== 'text' && (
+                    <div className="glass rounded-3xl">
+                      <EmptyState
+                        icon={CircleAlert}
+                        title="No values were extracted"
+                        description="Reprocess the bill, or delete it and upload a clearer image."
+                      />
+                    </div>
+                  )
+                )}
+              </Tabs>
+            </div>
           )}
-        </Tabs>
         </div>
       </div>
     </>

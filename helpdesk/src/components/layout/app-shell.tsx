@@ -9,6 +9,7 @@ import {
 } from 'lucide-react'
 import { useEffect } from 'react'
 import { Link, NavLink, Outlet, ScrollRestoration } from 'react-router'
+import { RecentBills } from '@/components/layout/recent-bills'
 import { Backdrop } from '@/components/effects/backdrop'
 import { Cursor } from '@/components/effects/cursor'
 import { useGlassSheen } from '@/components/effects/use-glass-sheen'
@@ -114,7 +115,8 @@ export const AppShell = () => {
         <nav className="flex flex-col gap-1">
           <Navigation />
         </nav>
-        <div className="mt-auto space-y-2">
+        <RecentBills />
+        <div className="mt-auto space-y-2 pt-3">
           <ServerStatus />
           <button
             type="button"

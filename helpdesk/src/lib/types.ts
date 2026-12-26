@@ -87,6 +87,13 @@ export interface CheckResult {
   detail: string
 }
 
+export interface Progress {
+  stage: 'reading' | 'extracting' | 'checking'
+  page: number
+  pages: number
+  since: string
+}
+
 export interface Case {
   id: string
   filename: string
@@ -96,6 +103,7 @@ export interface Case {
   record: { level1: Level1; supplement: Supplement } | null
   checks: CheckResult[]
   status: CaseStatus | null
+  progress: Progress | null
 }
 
 export interface OcrBlock {

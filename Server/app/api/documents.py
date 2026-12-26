@@ -121,7 +121,7 @@ def handle_reprocess(
     case = services.store.get(case_id)
     if case.state in {"queued", "processing"}:
         raise ConflictError("This document is already being processed.")
-    case.state, case.error = "queued", None
+    case.state, case.error, case.progress = "queued", None, None
     services.store.save(case)
     jobs.submit(partial(services.pipeline.process, case_id, use_cache))
     return CaseSummary.from_case(case)

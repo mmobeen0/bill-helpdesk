@@ -1,5 +1,6 @@
 import { Loader2, Upload } from 'lucide-react'
 import { useRef, useState, type DragEvent } from 'react'
+import { useNavigate } from 'react-router'
 import { useUpload } from '@/hooks/use-cases'
 import { cn } from '@/lib/utils'
 
@@ -9,9 +10,15 @@ export const UploadDropzone = ({ className }: { className?: string }) => {
   const input = useRef<HTMLInputElement>(null)
   const [dragging, setDragging] = useState(false)
   const upload = useUpload()
+  const navigate = useNavigate()
 
   const handleFiles = (files: FileList | null): void => {
-    if (files?.length && !upload.isPending) upload.mutate(Array.from(files))
+    if (!files?.length || upload.isPending) return
+    upload.mutate(Array.from(files), {
+      onSuccess: ({ documents }) => {
+        if (documents[0]) navigate(`/cases/${documents[0].id}`)
+      },
+    })
   }
 
   const handleDrop = (event: DragEvent): void => {

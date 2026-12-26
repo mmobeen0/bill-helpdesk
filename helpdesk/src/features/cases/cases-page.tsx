@@ -14,6 +14,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { CaseTable } from '@/features/cases/case-table'
 import {
   filterCases,
+  PROVIDER_OPTIONS,
   statusOf,
   type SortKey,
   type StatusFilter,
@@ -30,12 +31,6 @@ const STATUSES: [value: StatusFilter, label: string][] = [
   ['ready', 'Ready'],
   ['pending', 'In progress'],
   ['failed', 'Failed'],
-]
-const PROVIDERS: Option[] = [
-  ['all', 'All providers'],
-  ['KE', 'K-Electric'],
-  ['LESCO', 'LESCO'],
-  ['IESCO', 'IESCO'],
 ]
 const SORTS: Option[] = [
   ['newest', 'Newest first'],
@@ -126,15 +121,15 @@ export const CasesPage = () => {
           <Input
             value={query.search}
             onChange={(event) => handleChange('q', event.target.value)}
-            placeholder="Search by file name"
-            aria-label="Search by file name"
+            placeholder="Search by name, provider or month"
+            aria-label="Search by name, provider or month"
             className="bg-card pl-8"
           />
         </div>
         <Filter
           label="Provider"
           value={query.provider}
-          options={PROVIDERS}
+          options={PROVIDER_OPTIONS}
           onChange={(value) => handleChange('provider', value)}
         />
         <Filter

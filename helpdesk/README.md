@@ -18,10 +18,12 @@ In this folder:
 
 ## Screens
 
-- **Desk**: how many bills need review, why each one was flagged, provider totals and upload.
+- **Desk**: how many bills need review, why each one was flagged, provider totals and upload, with search and provider and amount filters.
 - **Bills**: upload, search, filter and sort.
 - **Bill**: the bill image beside its details, bill check, consumption history,
   OCR text and questions with a draft reply.
+  Adding a bill opens this screen, which shows each processing step while it
+  runs. The steps are real; the bar within a step is an estimate.
 - **Export**: generate and download `level1.csv` and `level2.csv`.
 
 Hovering a value on the Details tab boxes where it is printed. Question sources

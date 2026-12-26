@@ -18,7 +18,9 @@ createRoot(root).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
-        <RouterProvider router={router} />
+        {/* Search boxes are bound to the address; deferred updates would
+            throw their cursor to the end. */}
+        <RouterProvider router={router} useTransitions={false} />
         <Toaster position="bottom-right" richColors />
       </TooltipProvider>
     </QueryClientProvider>

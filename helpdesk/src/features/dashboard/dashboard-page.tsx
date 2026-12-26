@@ -1,10 +1,14 @@
-import { ChevronRight } from 'lucide-react'
-import { Link } from 'react-router'
+import { ChevronRight, SearchX } from 'lucide-react'
+import { Link, useSearchParams } from 'react-router'
 import { CaseBadge, ToneBadge } from '@/components/shared/badges'
 import { PageHeader } from '@/components/layout/page-header'
-import { ErrorState } from '@/components/shared/states'
+import { EmptyState, ErrorState } from '@/components/shared/states'
 import { Skeleton } from '@/components/ui/skeleton'
-import { statusOf } from '@/features/cases/filter-cases'
+import { filterCases, statusOf } from '@/features/cases/filter-cases'
+import {
+  OverviewFilters,
+  type OverviewQuery,
+} from '@/features/dashboard/overview-filters'
 import { reviewReason } from '@/features/dashboard/reason'
 import { summarize, type Dashboard } from '@/features/dashboard/summarize'
 import { UploadDropzone } from '@/features/upload/upload-dropzone'
@@ -20,12 +24,26 @@ const SEGMENTS = [
   { key: 'ready', label: 'ready', color: 'bg-primary' },
 ] as const
 
+const SLIDER_STEP = 500
+const PARAMS = { search: 'q', provider: 'provider', min: 'min', max: 'max' }
+
+const toAmount = (value: string | null): number | null =>
+  value !== null && Number.isFinite(Number(value)) ? Number(value) : null
+
 const headline = (count: number): string => {
   if (count === 0) return 'nothing waiting for review'
   return count === 1 ? 'bill needs a second look' : 'bills need a second look'
 }
 
-const Summary = ({ data, total }: { data: Dashboard; total: number }) => {
+const Summary = ({
+  data,
+  total,
+  filtered,
+}: {
+  data: Dashboard
+  total: number
+  filtered: boolean
+}) => {
   const flagged = data.counts.review + data.counts.failed
   return (
     <section className="glass rounded-3xl p-6">
@@ -58,12 +76,24 @@ const Summary = ({ data, total }: { data: Dashboard; total: number }) => {
         )}
       </div>
       <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm">
-        {SEGMENTS.filter(({ key }) => data.counts[key]).map(({ key, label, color }) => (
-          <Link key={key} to={`/cases?status=${key}`} className="flex items-center gap-2 hover:underline">
-            <span className={cn('size-2 rounded-full', color)} />
-            <strong className="font-semibold tabular-nums">{data.counts[key]}</strong> {label}
-          </Link>
-        ))}
+        {SEGMENTS.filter(({ key }) => data.counts[key]).map(({ key, label, color }) => {
+          const content = (
+            <>
+              <span className={cn('size-2 rounded-full', color)} />
+              <strong className="font-semibold tabular-nums">{data.counts[key]}</strong> {label}
+            </>
+          )
+          // The Bills page has no amount filter, so its count could differ.
+          return filtered ? (
+            <span key={key} className="flex items-center gap-2">
+              {content}
+            </span>
+          ) : (
+            <Link key={key} to={`/cases?status=${key}`} className="flex items-center gap-2 hover:underline">
+              {content}
+            </Link>
+          )
+        })}
       </div>
     </section>
   )
@@ -130,7 +160,20 @@ const Providers = ({ data }: { data: Dashboard }) => (
 
 export const DashboardPage = () => {
   const { data: cases, error, refetch } = useCases()
-  const data = summarize(cases ?? [])
+  const [params, setParams] = useSearchParams()
+  const query: OverviewQuery = {
+    search: params.get(PARAMS.search) ?? '',
+    provider: params.get(PARAMS.provider) ?? 'all',
+    min: toAmount(params.get(PARAMS.min)),
+    max: toAmount(params.get(PARAMS.max)),
+  }
+  const visible = filterCases([...(cases ?? [])], {
+    ...query,
+    status: 'all',
+    sort: 'newest',
+  })
+  const filtered = params.size > 0
+  const data = summarize(visible)
   const details = useCaseDetails(
     data.attention.filter((item) => item.state === 'done').map((item) => item.id),
   )
@@ -140,7 +183,29 @@ export const DashboardPage = () => {
 
   const days = new Map(data.deadlines.map(({ item, days }) => [item.id, days]))
   const queue = data.attention
-  const rest = cases.filter((item) => !queue.includes(item))
+  const rest = visible.filter((item) => !queue.includes(item))
+  const largest = Math.max(
+    0,
+    ...cases.map((item) => item.payable_within_due_date ?? 0),
+  )
+  const ceiling = Math.max(1, Math.ceil(largest / SLIDER_STEP)) * SLIDER_STEP
+  const overall = summarize(cases)
+
+  const handleFilter = (changes: Partial<OverviewQuery>): void =>
+    setParams(
+      (current) => {
+        Object.entries(changes).forEach(([key, value]) => {
+          const name = PARAMS[key as keyof OverviewQuery]
+          if (value === null || value === '' || value === 'all') {
+            current.delete(name)
+          } else current.set(name, String(value))
+        })
+        return current
+      },
+      { replace: true, preventScrollReset: true },
+    )
+  const handleClear = (): void =>
+    setParams({}, { replace: true, preventScrollReset: true })
 
   const note = (item: CaseSummary): string => {
     if (item.error) return item.error.message
@@ -170,15 +235,42 @@ export const DashboardPage = () => {
   return (
     <>
       <PageHeader title="Overview" description="What needs your attention across customer bills." />
+      <OverviewFilters
+        query={query}
+        ceiling={ceiling}
+        step={SLIDER_STEP}
+        shown={visible.length}
+        total={cases.length}
+        onChange={handleFilter}
+        onClear={handleClear}
+      />
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0 space-y-4">
-          <Summary data={data} total={cases.length} />
-          {list('Review queue', queue, 'The queue is clear. New flagged bills appear here.')}
-          {rest.length > 0 && list('Everything else', rest, '')}
+          {filtered && visible.length === 0 ? (
+            <section className="glass rounded-3xl">
+              <EmptyState
+                icon={SearchX}
+                title="No bills match"
+                description="Try a different search, or clear the filters."
+              />
+            </section>
+          ) : (
+            <>
+              <Summary data={data} total={visible.length} filtered={filtered} />
+              {list(
+                'Review queue',
+                queue,
+                filtered
+                  ? 'None of the matching bills need review.'
+                  : 'The queue is clear. New flagged bills appear here.',
+              )}
+              {rest.length > 0 && list('Everything else', rest, '')}
+            </>
+          )}
         </div>
         <div className="space-y-4 max-lg:contents">
           <UploadDropzone className="max-lg:order-first" />
-          <Providers data={data} />
+          <Providers data={overall} />
         </div>
       </div>
     </>

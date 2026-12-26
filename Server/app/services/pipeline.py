@@ -2,6 +2,7 @@
 
 import hashlib
 import logging
+from functools import partial
 from pathlib import Path
 
 from app.config import Settings
@@ -21,7 +22,13 @@ from app.services.llm import GeminiGateway
 from app.services.locate import locate_fields
 from app.services.normalize import to_record
 from app.services.ocr import OcrService
-from app.storage.cases import Case, CaseStore, ErrorInfo
+from app.storage.cases import (
+    Case,
+    CaseStore,
+    ErrorInfo,
+    ProcessingStage,
+    Progress,
+)
 
 logger = logging.getLogger(__name__)
 EXTRACT_PROMPT = Path(__file__).resolve().parent.parent / "prompts" / "extract.md"
@@ -67,10 +74,10 @@ class Pipeline:
     def process(self, case_id: str, use_cache: bool = True) -> Case:
         """Run OCR, extraction and checks; failures are recorded and re-raised."""
         case = self.store.get(case_id)
-        case.state, case.error = "processing", None
+        case.state, case.error, case.progress = "processing", None, None
         self.store.save(case)
         try:
-            record = self._extract(case_id, use_cache)
+            record = self._extract(case, use_cache)
         except Exception as error:
             code = error.code if isinstance(error, AppError) else "internal_error"
             message = (
@@ -79,22 +86,33 @@ class Pipeline:
             case.state, case.error = "failed", ErrorInfo(code=code, message=message)
             self.store.save(case)
             raise
-        case.state, case.record = "done", record
+        self._advance(case, "checking")
+        case.record = record
         case.checks = run_checks(record)
         case.status = case_status(record, case.checks)
+        case.state, case.progress = "done", None
         self.store.save(case)
         return case
 
-    def _extract(self, case_id: str, use_cache: bool) -> BillRecord:
-        folder = self.store.folder(case_id)
-        document = self.ocr.read(folder, use_cache)
+    def _advance(
+        self, case: Case, stage: ProcessingStage, page: int = 1, pages: int = 1
+    ) -> None:
+        case.progress = Progress(stage=stage, page=page, pages=pages)
+        self.store.save(case)
+
+    def _extract(self, case: Case, use_cache: bool) -> BillRecord:
+        folder = self.store.folder(case.id)
+        document = self.ocr.read(
+            folder, use_cache, partial(self._advance, case, "reading")
+        )
         if not document.text.strip():
             raise UnreadableBillError("No text could be read from the file.")
+        self._advance(case, "extracting")
         raw = self.llm.generate(
             RawBill,
             EXTRACT_PROMPT.read_text(encoding="utf-8"),
             f"<bill_text>\n{document.text}\n</bill_text>",
-            self._images(case_id, len(document.pages)),
+            self._images(case.id, len(document.pages)),
         )
         if not raw.is_electricity_bill:
             raise UnreadableBillError("This does not look like an electricity bill.")

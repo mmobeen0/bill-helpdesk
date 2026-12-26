@@ -64,19 +64,64 @@ def _total(bill: Level1) -> Number | None:
     return bill.total_charges + bill.total_taxes
 
 
+def _fuel_adjustment(bill: Level1) -> tuple[Number, Number]:
+    """The FPA charged, and the taxes on it.
+
+    A bill that taxes FPA separately repeats a tax type (GST, then GST on FPA),
+    so every repeat of a type is read as a tax on FPA.
+    """
+    fpa = sum(line.amount for line in bill.charges if line.type == "fpa")
+    seen: set[str] = set()
+    on_fpa: Number = 0
+    for line in bill.taxes:
+        if line.type in seen:
+            on_fpa += line.amount
+        seen.add(line.type)
+    return fpa, on_fpa
+
+
+def _compare_without_fpa(
+    name: str,
+    label: str,
+    computed: Number | None,
+    printed: Number | None,
+    why: str,
+    separate: Number,
+) -> CheckResult:
+    """Compare, allowing for FPA that the bill prints outside this figure.
+
+    FPA is only set aside when that is what makes the two figures agree.
+    """
+    result = _compare(name, label, computed, printed, why)
+    if result.status != "mismatch" or not separate:
+        return result
+    assert computed is not None
+    amount = round(separate, 2)
+    adjusted = _compare(
+        name,
+        f"{label}, leaving out PKR {amount} of FPA printed separately,",
+        computed - separate,
+        printed,
+        why,
+    )
+    return adjusted if adjusted.status == "match" else result
+
+
 def run_checks(record: BillRecord) -> list[CheckResult]:
     """Compare the printed values with each other."""
     bill = record.level1
     charges = sum(line.amount for line in bill.charges) if bill.charges else None
     taxes = sum(line.amount for line in bill.taxes) if bill.taxes else None
+    fpa, tax_on_fpa = _fuel_adjustment(bill)
     return [
         _units(record),
-        _compare(
+        _compare_without_fpa(
             "Charges",
             "The sum of charge lines",
             charges,
             bill.total_charges,
             "No charge lines were read.",
+            fpa,
         ),
         _compare(
             "Taxes",
@@ -85,12 +130,13 @@ def run_checks(record: BillRecord) -> list[CheckResult]:
             bill.total_taxes,
             "No tax breakdown is printed or readable.",
         ),
-        _compare(
+        _compare_without_fpa(
             "Current bill",
             "Total charges plus total taxes",
             _total(bill),
             bill.current_bill,
             "A charges or taxes total is missing.",
+            fpa + tax_on_fpa,
         ),
     ]
 

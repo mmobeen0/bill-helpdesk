@@ -38,6 +38,32 @@ def test_mismatch_needs_review() -> None:
     assert run_checks(bill)[3].status == "mismatch"
 
 
+def test_fpa_printed_outside_the_subtotal_is_not_a_mismatch() -> None:
+    bill = record(
+        charges=[{"type": "energy", "amount": 2636}, {"type": "fpa", "amount": 172}],
+        total_charges=2636,
+    )
+    assert run_checks(bill)[1].status == "match"
+
+
+def test_fpa_and_its_taxes_outside_the_current_bill() -> None:
+    bill = record(
+        charges=[{"type": "energy", "amount": 1408}, {"type": "fpa", "amount": 193.6}],
+        total_charges=1601.6,
+        taxes=[
+            {"type": "gst", "amount": 256},
+            {"type": "gst", "amount": 35},
+            {"type": "electricity_duty", "amount": 14.5},
+            {"type": "electricity_duty", "amount": 2.9},
+        ],
+        total_taxes=308.4,
+        current_bill=1678.5,
+    )
+    assert run_checks(bill)[3].status == "match"
+    bill.level1.current_bill = 1600
+    assert run_checks(bill)[3].status == "mismatch"
+
+
 def test_facts_from_history() -> None:
     bill = record(
         bill_month="2026-04",

@@ -259,6 +259,50 @@ html.custom-cursor :is(input, textarea, [contenteditable='true']) {
     0 18px 40px -16px var(--glass-shadow);
 }
 
+/* Over the page while it is being processed. */
+.scan {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.scan::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+}
+.scan[data-kind='reading']::after {
+  height: 18%;
+  border-bottom: 2px solid var(--primary);
+  background: linear-gradient(
+    transparent,
+    color-mix(in srgb, var(--primary) 28%, transparent)
+  );
+  animation: scan 2.6s ease-in-out infinite alternate;
+}
+.scan[data-kind='thinking']::after {
+  top: 0;
+  bottom: 0;
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+  animation: think 1.8s ease-in-out infinite alternate;
+}
+@keyframes scan {
+  from {
+    top: -18%;
+  }
+  to {
+    top: 100%;
+  }
+}
+@keyframes think {
+  from {
+    opacity: 0.15;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 /* A value that can be pointed out on the scanned bill. */
 @utility locatable {
   &[aria-description] {

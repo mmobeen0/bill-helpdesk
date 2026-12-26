@@ -64,7 +64,7 @@ empty and reported, and the command exits with code 1.
 | GET | `/health` | OCR loaded, key present, model, requests left today |
 | POST | `/documents` | Upload `files`; processing runs in the background |
 | GET | `/documents` | Case list |
-| GET | `/documents/{id}` | Extracted values, checks and status |
+| GET | `/documents/{id}` | Extracted values, checks, status and current processing step |
 | GET | `/documents/{id}/file?page=1` | Page image that grounding boxes refer to |
 | GET | `/documents/{id}/text` | OCR text and block offsets |
 | GET | `/documents/{id}/locations` | Where each extracted value is printed |

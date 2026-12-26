@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { useFinePointer, useMotion } from '@/components/effects/use-motion'
 
 const INTERACTIVE =
-  'a, button:not(:disabled), [role="tab"], [role="option"], [role="menuitem"], label, .cursor-pointer'
+  'a, button:not(:disabled), [role="tab"], [role="option"], [role="menuitem"], [role="slider"], [data-slot="slider"], label, .cursor-pointer'
 const TEXT = 'input, textarea, [contenteditable="true"]'
 
 const modeFor = (target: Element): string => {

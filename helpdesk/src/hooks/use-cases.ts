@@ -38,8 +38,9 @@ export const useCase = (id: string): UseQueryResult<Case> =>
   useQuery({
     queryKey: ['case', id],
     queryFn: () => api.case(id),
+    // Faster than the list, so that each processing step is seen.
     refetchInterval: (query) =>
-      isPending(query.state.data?.state) ? POLL_MS : false,
+      isPending(query.state.data?.state) ? POLL_MS / 2 : false,
   })
 
 export const useCaseText = (
@@ -71,8 +72,9 @@ export const useUpload = (): UseMutationResult<UploadResult, Error, File[]> => {
     onSuccess: ({ documents, errors }) => {
       client.invalidateQueries({ queryKey: ['cases'] })
       documents.forEach((item) => {
-        client.invalidateQueries({ queryKey: ['case', item.id] })
-        client.invalidateQueries({ queryKey: ['text', item.id] })
+        // Dropped, not refetched: a re-upload must not flash the old result.
+        client.removeQueries({ queryKey: ['case', item.id] })
+        client.removeQueries({ queryKey: ['text', item.id] })
         client.removeQueries({ queryKey: ['locations', item.id] })
       })
       if (documents.length > 0) {

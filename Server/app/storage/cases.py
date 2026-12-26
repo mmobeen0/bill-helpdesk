@@ -15,6 +15,7 @@ from app.schemas.ocr import OcrDocument
 from app.services.checks import CaseStatus, CheckResult
 
 ProcessingState = Literal["queued", "processing", "done", "failed"]
+ProcessingStage = Literal["reading", "extracting", "checking"]
 CASE_ID = re.compile(r"[0-9a-f]{16}")
 
 
@@ -23,6 +24,15 @@ class ErrorInfo(BaseModel):
 
     code: str
     message: str
+
+
+class Progress(BaseModel):
+    """The step a case is on, or the one it failed at."""
+
+    stage: ProcessingStage
+    page: int = 1
+    pages: int = 1
+    since: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
 
 class Case(BaseModel):
@@ -36,6 +46,7 @@ class Case(BaseModel):
     record: BillRecord | None = None
     checks: list[CheckResult] = Field(default_factory=list)
     status: CaseStatus | None = None
+    progress: Progress | None = None
 
 
 class CaseStore:
