@@ -1,0 +1,17 @@
+# Secrets (applies to every folder)
+.env
+.env.*
+!.env.example
+
+# Challenge material
+/Challenge - 002/
+
+# Dependencies
+node_modules/
+
+# Personal tool settings
+.claude/settings.local.json
+
+# OS files
+.DS_Store
+Thumbs.db

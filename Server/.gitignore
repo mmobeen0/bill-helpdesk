@@ -1,0 +1,18 @@
+# Virtual environment (created by `uv sync`)
+.venv/
+
+# Python caches and build output
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Test and lint caches
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Runtime data (leading slash: only Server/data, not any folder named data)
+/data/

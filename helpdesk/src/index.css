@@ -1,0 +1,289 @@
+@import 'tailwindcss';
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/noto-naskh-arabic";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+    --font-heading: var(--font-sans);
+    --font-sans: 'Geist Variable', 'Noto Naskh Arabic Variable', system-ui, sans-serif;
+    --color-chart-muted: var(--chart-muted);
+    --color-success: var(--success);
+    --color-warning: var(--warning);
+    --color-success-text: var(--success-text);
+    --color-warning-text: var(--warning-text);
+    --color-chart-1: var(--chart-1);
+    --color-ring: var(--ring);
+    --color-input: var(--input);
+    --color-border: var(--border);
+    --color-destructive: var(--destructive);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-accent: var(--accent);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-muted: var(--muted);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-secondary: var(--secondary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-primary: var(--primary);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-popover: var(--popover);
+    --color-card-foreground: var(--card-foreground);
+    --color-card: var(--card);
+    --color-foreground: var(--foreground);
+    --color-background: var(--background);
+    --radius-sm: calc(var(--radius) * 0.6);
+    --radius-md: calc(var(--radius) * 0.8);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) * 1.4);
+    --radius-2xl: calc(var(--radius) * 1.8);
+    --radius-3xl: calc(var(--radius) * 2.2);
+    --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+    --background: #eef0f4;
+    --foreground: #17181c;
+    --card: rgb(255 255 255 / 0.6);
+    --popover: rgb(255 255 255 / 0.82);
+    --primary: #2563eb;
+    --secondary: rgb(17 24 39 / 0.06);
+    --muted: rgb(17 24 39 / 0.05);
+    --accent: rgb(37 99 235 / 0.1);
+    --destructive: #d93036;
+    --border: rgb(17 24 39 / 0.09);
+    --input: rgb(17 24 39 / 0.12);
+    --ring: #2563eb;
+    --success: #1d9a6c;
+    --warning: #e8710a;
+    --card-foreground: #17181c;
+    --popover-foreground: #17181c;
+    --primary-foreground: #ffffff;
+    --secondary-foreground: #17181c;
+    --muted-foreground: #5f6370;
+    --accent-foreground: #1d4ed8;
+    --success-text: #137a55;
+    --warning-text: #b25406;
+    --chart-1: #2563eb;
+    --chart-muted: rgb(17 24 39 / 0.18);
+    --radius: 0.75rem;
+    --glass: rgb(255 255 255 / 0.72);
+    --glass-edge: rgb(255 255 255 / 0.75);
+    --glass-shine: rgb(255 255 255 / 0.9);
+    --glass-shadow: rgb(31 41 72 / 0.16);
+    --ambient-1: rgb(70 120 255 / 0.55);
+    --ambient-2: rgb(160 110 255 / 0.46);
+    --ambient-3: rgb(40 190 240 / 0.45);
+    --ambient-4: rgb(255 130 190 / 0.3);
+    --dot: rgb(40 50 90 / 0.17);
+    --sheen: rgb(255 255 255 / 0.75);
+}
+
+.dark {
+    --background: #0c0d11;
+    --foreground: #ededf2;
+    --card: rgb(255 255 255 / 0.055);
+    --card-foreground: #ededf2;
+    --popover: rgb(30 32 40 / 0.82);
+    --popover-foreground: #ededf2;
+    --primary: #6c9bff;
+    --primary-foreground: #08122b;
+    --secondary: rgb(255 255 255 / 0.08);
+    --secondary-foreground: #ededf2;
+    --muted: rgb(255 255 255 / 0.06);
+    --muted-foreground: #9a9eac;
+    --accent: rgb(108 155 255 / 0.16);
+    --accent-foreground: #b9cfff;
+    --destructive: #ff6b70;
+    --border: rgb(255 255 255 / 0.09);
+    --input: rgb(255 255 255 / 0.14);
+    --ring: #6c9bff;
+    --success: #3ccf95;
+    --success-text: #5fdcaa;
+    --warning: #ff9b3d;
+    --warning-text: #ffb066;
+    --chart-1: #6c9bff;
+    --chart-muted: rgb(255 255 255 / 0.2);
+    --glass: rgb(30 33 44 / 0.72);
+    --glass-edge: rgb(255 255 255 / 0.09);
+    --glass-shine: rgb(255 255 255 / 0.12);
+    --glass-shadow: rgb(0 0 0 / 0.55);
+    --ambient-1: rgb(50 100 240 / 0.45);
+    --ambient-2: rgb(130 70 220 / 0.38);
+    --ambient-3: rgb(20 140 190 / 0.34);
+    --ambient-4: rgb(200 60 140 / 0.22);
+    --dot: rgb(200 210 255 / 0.13);
+    --sheen: rgb(150 180 255 / 0.13);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+    }
+  body {
+    @apply bg-background text-foreground;
+    }
+  button:not(:disabled), [role="button"]:not(:disabled) {
+    cursor: pointer;
+    }
+  html {
+    @apply font-sans;
+    }
+}
+
+/* Slow pools of colour behind everything, so the glass has something to bend. */
+.orb {
+  position: absolute;
+  width: 46vmax;
+  height: 46vmax;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--orb), transparent);
+  animation: drift var(--drift-time) ease-in-out infinite alternate;
+}
+.orb-1 {
+  --orb: var(--ambient-1);
+  --drift-time: 23s;
+  --drift-to: 24vw, 18vh;
+  top: -18vmax;
+  left: -8vmax;
+}
+.orb-2 {
+  --orb: var(--ambient-2);
+  --drift-time: 29s;
+  --drift-to: -22vw, 26vh;
+  top: -10vmax;
+  right: -12vmax;
+}
+.orb-3 {
+  --orb: var(--ambient-3);
+  --drift-time: 26s;
+  --drift-to: 30vw, -20vh;
+  bottom: -20vmax;
+  left: 8vw;
+}
+.orb-4 {
+  --orb: var(--ambient-4);
+  --drift-time: 34s;
+  --drift-to: -26vw, -24vh;
+  right: -6vmax;
+  bottom: -16vmax;
+}
+[data-still] .orb {
+  animation: none;
+}
+@keyframes drift {
+  to {
+    translate: var(--drift-to);
+    scale: 1.25;
+  }
+}
+
+@property --sheen-x {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: -1000px;
+}
+@property --sheen-y {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: -1000px;
+}
+
+/* Frosted surface with a lit top edge and a highlight that follows the pointer. */
+@utility glass {
+  background:
+    radial-gradient(
+      24rem circle at var(--sheen-x) var(--sheen-y),
+      var(--sheen),
+      transparent 70%
+    ),
+    var(--glass);
+  border: 1px solid var(--glass-edge);
+  backdrop-filter: blur(26px) saturate(180%);
+  box-shadow:
+    inset 0 1px 0 var(--glass-shine),
+    inset 0 -1px 1px color-mix(in srgb, var(--glass-shine) 35%, transparent),
+    0 18px 40px -22px var(--glass-shadow);
+}
+
+html.custom-cursor,
+html.custom-cursor * {
+  cursor: none !important;
+}
+html.custom-cursor :is(input, textarea, [contenteditable='true']) {
+  cursor: text !important;
+}
+
+.cursor-arrow {
+  position: fixed;
+  top: -3px;
+  left: -3px;
+  z-index: 100;
+  pointer-events: none;
+}
+.cursor-arrow svg {
+  display: block;
+  overflow: visible;
+  transform-origin: 3px 3px;
+  transition: scale 0.15s;
+  filter: drop-shadow(0 2px 4px rgb(0 0 0 / 0.3));
+}
+.cursor-arrow path {
+  fill: var(--foreground);
+  stroke: var(--background);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  transition: fill 0.15s;
+}
+/* Blue and a little larger over anything that responds. */
+.cursor-arrow:is([data-mode='action'], [data-mode='locate']) path {
+  fill: var(--primary);
+}
+.cursor-arrow:is([data-mode='action'], [data-mode='locate']) svg {
+  scale: 1.18;
+}
+.cursor-arrow[data-pressed] svg {
+  scale: 0.9;
+}
+.cursor-arrow:is([data-mode='text'], [data-mode='away']) {
+  opacity: 0;
+}
+
+[data-slot='select-content'],
+[data-slot='dropdown-menu-content'],
+[data-slot='alert-dialog-content'] {
+  backdrop-filter: blur(30px) saturate(180%);
+  box-shadow:
+    inset 0 1px 0 var(--glass-shine),
+    0 18px 40px -16px var(--glass-shadow);
+}
+
+/* A value that can be pointed out on the scanned bill. */
+@utility locatable {
+  &[aria-description] {
+    cursor: crosshair;
+    outline: none;
+  }
+  &[aria-description]:hover,
+  &[aria-description]:focus-visible {
+    background-color: var(--accent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 45%, transparent);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass {
+    background: var(--background);
+    backdrop-filter: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
