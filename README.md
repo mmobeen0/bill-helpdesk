@@ -13,6 +13,10 @@ make dev                             # app on http://localhost:5173
 
 Requirements and details are in [source/README.md](source/README.md).
 
+## Demo
+
+[Watch the demo video](demo/demo.mp4) (3 minutes).
+
 ## Models and services
 
 OCR runs locally with [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR):
@@ -43,3 +47,4 @@ AI coding assistant used to write the code: Claude Code.
 | `source/` | App and solution code |
 | `output/` | `level1.csv` and `level2.csv` |
 | `trajectory/` | AI interaction history and prompts |
+| `demo/` | Demo video |
