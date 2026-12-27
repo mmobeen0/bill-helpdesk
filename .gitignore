@@ -3,8 +3,6 @@
 .env.*
 !.env.example
 
-# Challenge material
-/Challenge - 002/
 
 # Dependencies
 node_modules/
@@ -15,3 +13,6 @@ node_modules/
 # OS files
 .DS_Store
 Thumbs.db
+
+# Participant guide (kept local)
+/Challenge - 002/*.docx
