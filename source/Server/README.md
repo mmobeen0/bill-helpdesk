@@ -16,7 +16,7 @@ questions about them with Gemini.
 ## Setup
 
 ```bash
-cp .env.example .env        # at the repository root, then set GEMINI_API_KEY
+cp .env.example .env        # in source/, then set GEMINI_API_KEY
 cd Server
 uv sync
 ```
@@ -51,8 +51,8 @@ uv run python -m app.cli generate --bills <folder> # another folder of bills
 
 Stop the API first, so that two copies of the OCR model are not on the GPU and two
 processes do not share the rate limit. Results go to `output/` at the repository
-root. Templates are read from `Challenge - 002/test/csv/` (`TEMPLATES_DIR`) and
-bills from `Challenge - 002/test/bills/` (`BILLS_DIR`); neither is modified.
+root, next to `source/`. Templates are read from `source/Challenge - 002/test/csv/` (`TEMPLATES_DIR`) and
+bills from `source/Challenge - 002/test/bills/` (`BILLS_DIR`); neither is modified.
 
 Each run clears the previous results of that level. A bill that fails is left
 empty and reported, and the command exits with code 1.

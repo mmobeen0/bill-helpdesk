@@ -3,40 +3,20 @@
 Reads electricity bills with a local OCR model and answers questions about them
 with Gemini.
 
-## Requirements
-
-- Windows with an NVIDIA GPU
-- [uv](https://docs.astral.sh/uv/) (installs Python and the backend packages)
-- [Node.js](https://nodejs.org/) 20.19+ or 22.12+
-- GNU make (`choco install make`)
-- A Gemini API key
-
-## Environment variables
-
-From the repository root, copy the example file:
+## Quick start
 
 ```bash
-cp .env.example .env
+cp source/.env.example source/.env   # then set GEMINI_API_KEY in source/.env
+make setup                           # first time only
+make dev                             # app on http://localhost:5173
 ```
 
-Then set your key in `.env`:
+Requirements and details are in [source/README.md](source/README.md).
 
-```
-GEMINI_API_KEY=your-api-key-here
-```
+## Layout
 
-
-## Run
-
-```bash
-make setup   # first time only: installs backend and frontend packages
-make dev     # starts both
-```
-
-- App: http://localhost:5173
-- API docs: http://localhost:8000/docs
-
-To start one side only, use `make backend` or `make frontend`.
-
-The first bill takes longer because the OCR models (several GB) are downloaded on
-first use.
+| Folder | Contents |
+|---|---|
+| `source/` | App and solution code |
+| `output/` | `level1.csv` and `level2.csv` |
+| `trajectory/` | AI interaction history and prompts |

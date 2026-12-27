@@ -7,8 +7,8 @@ from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 SERVER_DIR = Path(__file__).resolve().parent.parent
-REPO_DIR = SERVER_DIR.parent
-CHALLENGE_DIR = REPO_DIR / "Challenge - 002" / "test"
+SOURCE_DIR = SERVER_DIR.parent
+CHALLENGE_DIR = SOURCE_DIR / "Challenge - 002" / "test"
 DEFAULT_MODEL = "gemini-3.5-flash-lite"
 
 
@@ -16,7 +16,7 @@ class Settings(BaseSettings):
     """Runtime configuration."""
 
     model_config = SettingsConfigDict(
-        env_file=(REPO_DIR / ".env", SERVER_DIR / ".env"), extra="ignore"
+        env_file=(SOURCE_DIR / ".env", SERVER_DIR / ".env"), extra="ignore"
     )
 
     gemini_api_key: SecretStr = SecretStr("")
@@ -30,7 +30,7 @@ class Settings(BaseSettings):
     ocr_unwarping: bool = False
     ocr_chart_recognition: bool = True
     data_dir: Path = SERVER_DIR / "data"
-    output_dir: Path = REPO_DIR / "output"
+    output_dir: Path = SOURCE_DIR.parent / "output"
     templates_dir: Path = CHALLENGE_DIR / "csv"
     bills_dir: Path = CHALLENGE_DIR / "bills"
     max_upload_mb: int = 15
